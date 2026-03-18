@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<title>Vaccination Centre</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+
+body{
+background:#f4f6f9;
+}
+
+.sidebar{
+height:100vh;
+background:#343a40;
+color:white;
+padding-top:20px;
+}
+
+.sidebar a{
+color:white;
+display:block;
+padding:12px;
+text-decoration:none;
+}
+
+.sidebar a:hover{
+background:#495057;
+}
+
+.card{
+border:none;
+box-shadow:0 2px 10px rgba(0,0,0,0.1);
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container-fluid">
+
+<div class="row">
+
+<!-- Sidebar -->
+
+<div class="col-md-2 sidebar">
+
+<h4 class="text-center">💉 VCentre</h4>
+
+<hr>
+
+<a href="#" onclick="showSection('registerSection')">Register Child</a>
+
+<a href="#" onclick="showSection('childrenSection')">Child Records</a>
+
+<a href="#" onclick="showSection('scheduleSection')">Vaccination Schedule</a>
+
+</div>
+
+<!-- Main Content -->
+
+<div class="col-md-10 p-4">
+
+<h3 class="mb-4">Dashboard</h3>
+
+<!-- Statistics Cards -->
+
+<div class="row mb-4">
+
+<div class="col-md-4">
+<div class="card p-3">
+<h5>Total Children</h5>
+<h3 id="totalChildren">0</h3>
+</div>
+</div>
+
+<div class="col-md-4">
+<div class="card p-3">
+<h5>Vaccines Due</h5>
+<h3>0</h3>
+</div>
+</div>
+
+<div class="col-md-4">
+<div class="card p-3">
+<h5>Vaccines Completed</h5>
+<h3>0</h3>
+</div>
+</div>
+
+</div>
+
+<!-- Register Child -->
+<div id="registerSection">
+
+<div class="card p-4 mb-4">
+
+<h4>Register Child</h4>
+
+<form id="childForm">
+
+<div class="row">
+
+<div class="col-md-4">
+<input type="text" id="name" class="form-control" placeholder="Child Name" required>
+</div>
+
+<div class="col-md-4">
+<input type="date" id="dob" class="form-control" required>
+</div>
+
+<div class="col-md-4">
+<select id="gender" class="form-select">
+<option>Male</option>
+<option>Female</option>
+</select>
+</div>
+
+</div>
+
+<br>
+
+<button class="btn btn-primary">Register Child</button>
+
+</form>
+</div>
+
+</div>
+
+<!-- Children Table -->
+<div id="childrenSection" style="display:none">
+
+<div class="card p-4">
+
+<h4>Search Child Records</h4>
+
+<div class="mb-3">
+
+<input type="text" id="searchInput" class="form-control"
+placeholder="Enter Child Name or ID">
+
+<button class="btn btn-primary mt-2" onclick="searchChild()">
+Search
+</button>
+
+</div>
+
+<table class="table">
+
+<thead class="table-dark">
+<tr>
+<th>ID</th>
+<th>Name</th>
+<th>DOB</th>
+<th>Gender</th>
+</tr>
+</thead>
+
+<tbody id="childrenTable"></tbody>
+
+</table>
+
+</div>
+
+</div>
+<div id="scheduleSection" style="display:none">
+<div class="card p-4 mt-4">
+
+<h4>Vaccination Schedule</h4>
+
+<table class="table">
+
+<thead class="table-dark">
+<tr>
+<th>Child Name</th>
+<th>Vaccine</th>
+<th>Due Date</th>
+<th>Status</th>
+<th>Action</th>
+</tr>
+</thead>
+
+<tbody id="scheduleTable"></tbody>
+
+</table>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+document.getElementById("childForm").addEventListener("submit", function(e){
+
+e.preventDefault();
+
+const data={
+name:document.getElementById("name").value,
+dob:document.getElementById("dob").value,
+gender:document.getElementById("gender").value
+};
+
+fetch("/register-child",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify(data)
+})
+.then(res=>res.json())
+.then(data=>{
+alert("Child Registered Successfully");
+loadChildren();
+});
+
+});
+
+function loadChildren(){
+
+fetch("/children")
+.then(res=>res.json())
+.then(children=>{
+
+let table="";
+
+children.forEach(c=>{
+
+table+=`
+<tr>
+<td>${c.child_id}</td>
+<td>${c.name}</td>
+<td>${c.dob}</td>
+<td>${c.gender}</td>
+</tr>
+`;
+
+});
+
+document.getElementById("childrenTable").innerHTML=table;
+
+document.getElementById("totalChildren").innerText=children.length;
+
+});
+
+}
+
+loadChildren();
+
+function loadSchedule(){
+
+fetch("/schedule")
+.then(res=>res.json())
+.then(data=>{
+
+let table="";
+
+data.forEach(v=>{
+
+table += `
+<tr>
+<td>${v.name}</td>
+<td>${v.vaccine_name}</td>
+<td>${v.due_date}</td>
+<td>${v.status}</td>
+<td>
+<button class="btn btn-success btn-sm"
+onclick="markDone(${v.schedule_id})">
+Mark Done
+</button>
+</td>
+</tr>
+`;
+});
+
+document.getElementById("scheduleTable").innerHTML = table;
+
+});
+
+}
+
+function searchChild(){
+
+const value = document.getElementById("searchInput").value;
+
+fetch(`/search-child?search=${value}`)
+.then(res=>res.json())
+.then(children=>{
+
+let table="";
+
+children.forEach(c=>{
+
+table+=`
+<tr>
+<td>${c.child_id}</td>
+<td>${c.name}</td>
+<td>${c.dob}</td>
+<td>${c.gender}</td>
+</tr>
+`;
+
+});
+
+document.getElementById("childrenTable").innerHTML=table;
+
+});
+
+}
+
+function markDone(id){
+
+fetch(`/complete-vaccine/${id}`,{
+method:"PUT"
+})
+.then(res=>res.json())
+.then(data=>{
+alert("Vaccine marked as completed");
+loadSchedule();
+});
+
+}
+
+function showSection(section){
+
+document.getElementById("registerSection").style.display="none";
+document.getElementById("childrenSection").style.display="none";
+document.getElementById("scheduleSection").style.display="none";
+
+document.getElementById(section).style.display="block";
+
+if(section === "scheduleSection"){
+    loadSchedule();
+}
+if(section === "childrenSection"){
+    document.getElementById("childrenTable").innerHTML="";
+    document.getElementById("searchInput").value="";
+}
+
+}
+</script>
+
+</body>
+</html>
